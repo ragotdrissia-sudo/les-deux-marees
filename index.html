@@ -145,8 +145,10 @@ h2 em,h1 em,h3[style*="italic"],.statement em{font-weight:var(--dw)}
 /* ---------- Nos signatures ---------- */
 .sigs{background:var(--abysse);color:var(--creme);padding-block:clamp(80px,10vw,150px);position:relative;overflow:hidden}
 #seaSig,.reef{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-#reefFar{filter:blur(2.6px);opacity:.5}
-#reefMid{filter:blur(.9px);opacity:.62}
+#reefFar{opacity:.38}
+#reefMid{opacity:.6}
+@media (min-width:861px) and (hover:hover){#reefFar{filter:blur(2.6px);opacity:.5}#reefMid{filter:blur(.9px);opacity:.62}}
+.sigs canvas{transform:translateZ(0)}
 #reefNear{opacity:.55}
 .sigs>.wrap{position:relative;z-index:1}
 .sig-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(40px,6vw,110px);align-items:center}
@@ -453,7 +455,7 @@ form.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 1
   .sig-list{display:flex;gap:14px;margin:30px calc(var(--gut) * -1) 0;padding:0 var(--gut) 4px;border-top:0;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gut);scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .sig-list::-webkit-scrollbar{display:none}
   .sig-list li{flex:0 0 84%;scroll-snap-align:start;display:flex}
-  .sig-item{border:1px solid var(--line-c);padding:0 0 20px;align-content:start;gap:8px;background:rgba(9,20,41,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .sig-item{border:1px solid var(--line-c);padding:0 0 20px;align-content:start;gap:8px;background:rgba(9,20,41,.82)}
   .sig-item>*:not(.m-img){padding-inline:16px}
   .m-img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;margin-bottom:12px}
   .sig-item .ds{grid-template-rows:1fr}.sig-item .nm{color:var(--creme)}
@@ -949,12 +951,12 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float a=uRes.x/uRes.y;float t=uTime;
   const l=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
   const uR=gl.getUniformLocation(pr,'uRes'),uT=gl.getUniformLocation(pr,'uTime');
   let W=0,H=0;const S=.6;
-  function size(){W=Math.max(2,Math.round(sec.clientWidth*S));H=Math.max(2,Math.round(sec.clientHeight*S));cv.width=W;cv.height=H;gl.viewport(0,0,W,H)}
-  let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(size,150)});size();
+  function size(){const nw=Math.max(2,Math.round(sec.clientWidth*S)),nh=Math.max(2,Math.round(sec.clientHeight*S));if(nw===W&&Math.abs(nh-H)<2)return;W=nw;H=nh;cv.width=W;cv.height=H;gl.viewport(0,0,W,H)}
+  let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(size,150)}).observe(sec);size();
   let vis=false,raf=0;const t0=performance.now();
   function frame(now){raf=0;gl.uniform2f(uR,W,H);gl.uniform1f(uT,reduce?3:(now-t0)/1000);gl.drawArrays(gl.TRIANGLES,0,3);
     if(vis&&!reduce&&!document.hidden)raf=requestAnimationFrame(frame)}
-  new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis&&!raf){size();raf=requestAnimationFrame(frame)}}).observe(sec);
+  new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis&&!raf)raf=requestAnimationFrame(frame)}).observe(sec);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&vis&&!raf)raf=requestAnimationFrame(frame)});
   raf=requestAnimationFrame(frame);
 })();
@@ -988,8 +990,10 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float a=uRes.x/uRes.y;float t=uTime;
     bubbles=[];vents=[0,1,2].slice(0,W<700?2:3).map(k=>({x:rnd(W*.08,W*.92),tt:rnd(0,3),layer:k===0?'near':'mid'}));
     weeds=[];const nw=Math.round(W/140);for(let k=0;k<nw;k++)weeds.push({x:rnd(0,W),h:rnd(50,130)*(W<700?.7:1),ph:rnd(0,6),layer:Math.random()<.6?'far':'mid',n:Math.floor(rnd(2,4))});
   }
-  function size(){dpr=Math.min(devicePixelRatio||1,1.5);W=sec.clientWidth;H=sec.clientHeight;
-    for(const k in L){L[k].width=Math.round(W*dpr);L[k].height=Math.round(H*dpr);C[k].setTransform(dpr,0,0,dpr,0,0)}populate()}
+  function size(){const nw=sec.clientWidth,nh=sec.clientHeight,repop=!fish.length||Math.abs(nw-W)>40;if(!repop&&Math.abs(nh-H)<2)return;
+    dpr=Math.min(devicePixelRatio||1,1.5);const oh=H;W=nw;H=nh;
+    for(const k in L){L[k].width=Math.round(W*dpr);L[k].height=Math.round(H*dpr);C[k].setTransform(dpr,0,0,dpr,0,0)}
+    if(repop)populate();else if(oh){const r=H/oh;fish.forEach(f=>f.y*=r)}}
   function drawFish(g,f,t){
     const sp=f.sp,Lg=f.len,N=14,fog=f.fog,amp=Lg*.055;
     g.save();g.translate(f.x,f.y);g.scale(f.dir,1);g.rotate(Math.sin(t*.4+f.wob)*.05);
@@ -1073,8 +1077,8 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float a=uRes.x/uRes.y;float t=uTime;
       if(b.y<-10){bubbles.splice(k,1);continue}drawBubble(C[b.layer],b)}
     if(vis&&!reduce&&!document.hidden)raf=requestAnimationFrame(frame);
   }
-  let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(size,200)});size();
-  new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis&&!raf){if(sec.clientHeight!==H||sec.clientWidth!==W)size();last=0;raf=requestAnimationFrame(frame)}}).observe(sec);
+  let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(size,150)}).observe(sec);size();
+  new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis&&!raf){last=0;raf=requestAnimationFrame(frame)}}).observe(sec);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&vis&&!raf){last=0;raf=requestAnimationFrame(frame)}});
   raf=requestAnimationFrame(frame);
 })();

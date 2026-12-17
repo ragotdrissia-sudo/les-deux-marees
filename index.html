@@ -837,7 +837,7 @@ void main(){
   if(px.y>wl){
     vec3 col=cream+(hash(floor(px/1.5)+floor(t*10.))-.5)*.022;
     float wet=exp(-(px.y-wl)/(26.*uDpr));col=mix(col,vec3(.86,.82,.74),wet*.55);
-    vec4 L=logoAt(px);col=mix(col,navy,L.a);
+    vec4 L=logoAt(px);col=mix(col,navy,smoothstep(.02,.98,L.a));
     gl_FragColor=vec4(col,1.);return;}
   float depth=clamp((wl-px.y)/(uRes.y*.55),0.,1.);
   vec2 uv=(px+disp)/uRes.y;
@@ -861,7 +861,7 @@ void main(){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.uniform1i(U.uLogo,0);gl.uniform1f(U.uHas,0);
-  const img=new Image();let imgOk=false;img.onload=()=>{imgOk=true;bakeLogo()};img.onerror=()=>document.documentElement.classList.add('no-gl');img.src='img/logo-hero.png';setTimeout(()=>{if(!imgOk)document.documentElement.classList.add('no-tex')},4000);
+  const img=new Image();let imgOk=false;img.onload=()=>{imgOk=true;bakeLogo()};img.onerror=()=>{if(!img.dataset.fb){img.dataset.fb=1;img.src='img/logo-hero.png'}else document.documentElement.classList.add('no-tex')};img.src='logo.svg';setTimeout(()=>{if(!imgOk)document.documentElement.classList.add('no-tex')},4000);
   let dpr=1,W=0,H=0,rect=[0,0,1,1],line0=.6;
   function bakeLogo(){
     if(!imgOk)return;const r=$('#logoSlot').getBoundingClientRect(),h=hero.getBoundingClientRect();
@@ -871,7 +871,7 @@ void main(){
     try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c2)}catch(e){document.documentElement.classList.add('no-tex');gl.uniform1f(U.uHas,0);return}
     rect=[(r.left-h.left)*dpr,(h.bottom-r.bottom)*dpr,w,hh];gl.uniform4fv(U.uRect,rect);gl.uniform1f(U.uHas,1);
   }
-  function size(){dpr=Math.min(devicePixelRatio||1,1.5);W=Math.round(hero.clientWidth*dpr);H=Math.round(hero.clientHeight*dpr);cv.width=W;cv.height=H;gl.viewport(0,0,W,H);
+  function size(){dpr=Math.min(devicePixelRatio||1,2);W=Math.round(hero.clientWidth*dpr);H=Math.round(hero.clientHeight*dpr);cv.width=W;cv.height=H;gl.viewport(0,0,W,H);
     const ht=hero.querySelector('.hero-top');line0=ht&&hero.offsetHeight?ht.offsetHeight/hero.offsetHeight:(parseFloat(getComputedStyle(hero).getPropertyValue('--line'))||.6);bakeLogo();}
   let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(size,120)});size();
   const rip=new Float32Array(24);let ri=0,mouse=[-9999,-9999],mAmp=0,last=0,t0=performance.now();
